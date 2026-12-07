@@ -5,13 +5,11 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
-  CheckCircle2,
   Compass,
   GitBranch,
   Layers,
   MapPin,
   Radio,
-  ShieldCheck,
   Sparkles,
   Users,
   Wallet,
@@ -30,7 +28,7 @@ const FEATURES = [
   {
     icon: Users,
     title: "Late Joiners & Early Exits",
-    desc: "Automatic timestamp eligibility (`joinedAt <= expenseDate <= leftAt`) keeps mid-trip joiners and early departures completely fair.",
+    desc: "Defaults to full-trip eligibility (none set) until upgraded, then unlocks custom joinedAt and leftAt window filtering.",
   },
   {
     icon: Wallet,
@@ -100,7 +98,7 @@ export default function LandingPage() {
             </span>
           </h1>
           <p className="mt-5 text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            TripSplit unites collaborative multi-stop route planning, real-time expense tracking, automatic late-joiner & early-exit filtering, and deterministic Min Cash Flow debt simplification in one precision workspace.
+            TripSplit unites collaborative multi-stop route planning, real-time expense tracking, optional upgraded late-joiner & early-exit filtering, and deterministic Min Cash Flow debt simplification in one precision workspace.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -150,25 +148,13 @@ export default function LandingPage() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
                 <span className="font-mono uppercase tracking-wider">Late Joiner Window</span>
-                <Badge variant="default">Automatic</Badge>
+                <Badge variant="secondary">None (Until Upgrade)</Badge>
               </div>
               <div className="space-y-2.5 text-xs">
-                <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-                  <div className="flex items-center justify-between font-medium">
-                    <span>Neha Kapoor</span>
-                    <span className="text-amber-500">Joined Day 2</span>
-                  </div>
+                <div className="rounded-lg border border-dashed border-border/60 bg-background/50 p-3 text-center">
+                  <div className="font-medium text-foreground">Default: None</div>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Automatically excluded from Day 1 train & lunch; included from Jaipur dinner onward.
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-                  <div className="flex items-center justify-between font-medium">
-                    <span>Karan Mehta</span>
-                    <span className="text-muted-foreground">Exited Day 3</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Preserved for early stops; automatically excluded after departure timestamp.
+                    No join or exit windows are active until upgraded. All members share full-trip expenses by default.
                   </p>
                 </div>
               </div>
@@ -179,24 +165,15 @@ export default function LandingPage() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
                 <span className="font-mono uppercase tracking-wider">Min Cash Flow Output</span>
-                <Badge variant="success">
-                  <ShieldCheck className="h-3 w-3" />
-                  Deterministic
-                </Badge>
+                <Badge variant="secondary">Default</Badge>
               </div>
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2.5">
-                  <span>Riya → Aman</span>
-                  <span className="font-mono font-semibold text-emerald-500">₹3,000</span>
+                <div className="rounded-lg border border-dashed border-border/60 bg-background/50 p-3 text-center">
+                  <div className="font-medium text-foreground">Default: No Settlements Yet</div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Settlement transfers appear here once expenses are added to a trip.
+                  </p>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2.5">
-                  <span>Karan → Aman</span>
-                  <span className="font-mono font-semibold text-emerald-500">₹2,000</span>
-                </div>
-                <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  Minimum transactions guaranteed in integer cents.
-                </p>
               </div>
             </CardContent>
           </Card>
