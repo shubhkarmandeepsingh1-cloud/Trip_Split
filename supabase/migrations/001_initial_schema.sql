@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS public.route_segments (
 );
 
 CREATE INDEX IF NOT EXISTS idx_route_segments_trip ON public.route_segments(trip_id);
+CREATE INDEX IF NOT EXISTS idx_route_segments_from ON public.route_segments(from_stop);
+CREATE INDEX IF NOT EXISTS idx_route_segments_to ON public.route_segments(to_stop);
 
 -- 6. Expenses
 CREATE TABLE IF NOT EXISTS public.expenses (
@@ -120,6 +122,7 @@ CREATE TABLE IF NOT EXISTS public.expenses (
 
 CREATE INDEX IF NOT EXISTS idx_expenses_trip_date ON public.expenses(trip_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_paid_by ON public.expenses(paid_by);
+CREATE INDEX IF NOT EXISTS idx_expenses_created_by ON public.expenses(created_by);
 
 -- 7. Expense Participants
 CREATE TABLE IF NOT EXISTS public.expense_participants (
@@ -150,11 +153,15 @@ CREATE TABLE IF NOT EXISTS public.settlements (
 );
 
 CREATE INDEX IF NOT EXISTS idx_settlements_trip ON public.settlements(trip_id);
+CREATE INDEX IF NOT EXISTS idx_settlements_from ON public.settlements(from_user_id);
+CREATE INDEX IF NOT EXISTS idx_settlements_to ON public.settlements(to_user_id);
+CREATE INDEX IF NOT EXISTS idx_settlements_completed_by ON public.settlements(completed_by);
 
 -- Utility trigger: auto-update updated_at and increment optimistic lock version
 CREATE OR REPLACE FUNCTION public.touch_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = NOW();
@@ -165,6 +172,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.bump_version_and_timestamp()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = NOW();

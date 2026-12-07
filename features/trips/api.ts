@@ -446,12 +446,32 @@ export async function saveStopsOrderAndUpsertClient(
     }
   }
 
-  const { error: rpcErr } = await supabase.rpc("sync_trip_stops_and_segments", {
-    p_trip_id: tripId,
-    p_stop_ids: finalIds,
-  });
+  const { data: validSegIds, error: rpcErr } = await supabase.rpc(
+    "sync_trip_stops_and_segments",
+    {
+      p_trip_id: tripId,
+      p_stop_ids: finalIds,
+    }
+  );
 
   if (rpcErr) throw new Error(rpcErr.message);
+
+  // Clean up any stale non-adjacent route segments for this trip
+  const keepIds = Array.isArray(validSegIds) ? (validSegIds as string[]) : [];
+  if (keepIds.length === 0) {
+    const { error: delSegErr } = await supabase
+      .from("route_segments")
+      .delete()
+      .eq("trip_id", tripId);
+    if (delSegErr) throw new Error(delSegErr.message);
+  } else {
+    const { error: delSegErr } = await supabase
+      .from("route_segments")
+      .delete()
+      .eq("trip_id", tripId)
+      .not("id", "in", `(${keepIds.join(",")})`);
+    if (delSegErr) throw new Error(delSegErr.message);
+  }
 }
 
 export async function updateSegmentTransportClient(

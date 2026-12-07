@@ -3,6 +3,7 @@
 CREATE OR REPLACE FUNCTION public.generate_join_code()
 RETURNS TEXT
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 DECLARE
   chars TEXT := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -150,12 +151,12 @@ BEGIN
 END;
 $$;
 
--- Atomically reorder/update stops and regenerate route_segments preserving existing transport modes
+-- Atomically reorder/update stops and upsert contiguous route_segments preserving existing transport modes
 CREATE OR REPLACE FUNCTION public.sync_trip_stops_and_segments(
   p_trip_id UUID,
   p_stop_ids UUID[]
 )
-RETURNS VOID
+RETURNS UUID[]
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
@@ -164,28 +165,13 @@ DECLARE
   v_idx INTEGER;
   v_from UUID;
   v_to UUID;
-  v_existing_mode TEXT;
-  v_preserved JSONB := '{}'::JSONB;
-  v_rec RECORD;
+  v_seg_id UUID;
+  v_valid_ids UUID[] := ARRAY[]::UUID[];
 BEGIN
   IF NOT public.is_active_trip_member(p_trip_id) THEN
     RAISE EXCEPTION 'Only active trip members can update route stops';
   END IF;
 
-  -- Snapshot existing transport modes keyed by from_stop:to_stop
-  FOR v_rec IN
-    SELECT from_stop, to_stop, transport_mode
-    FROM public.route_segments
-    WHERE trip_id = p_trip_id
-  LOOP
-    v_preserved := jsonb_set(
-      v_preserved,
-      ARRAY[v_rec.from_stop::TEXT || ':' || v_rec.to_stop::TEXT],
-      to_jsonb(v_rec.transport_mode)
-    );
-  END LOOP;
-
-  -- Update stop order_index values
   IF p_stop_ids IS NOT NULL AND array_length(p_stop_ids, 1) IS NOT NULL THEN
     FOR v_idx IN 1..array_length(p_stop_ids, 1) LOOP
       UPDATE public.trip_stops
@@ -195,22 +181,26 @@ BEGIN
     END LOOP;
   END IF;
 
-  -- Rebuild route_segments cleanly for contiguous stop pairs
-  DELETE FROM public.route_segments WHERE trip_id = p_trip_id;
-
   IF p_stop_ids IS NOT NULL AND array_length(p_stop_ids, 1) >= 2 THEN
     FOR v_idx IN 1..(array_length(p_stop_ids, 1) - 1) LOOP
       v_from := p_stop_ids[v_idx];
       v_to := p_stop_ids[v_idx + 1];
-      v_existing_mode := COALESCE(
-        v_preserved->>(v_from::TEXT || ':' || v_to::TEXT),
-        'CAR'
-      );
 
       INSERT INTO public.route_segments (trip_id, from_stop, to_stop, transport_mode)
-      VALUES (p_trip_id, v_from, v_to, v_existing_mode);
+      VALUES (p_trip_id, v_from, v_to, 'CAR')
+      ON CONFLICT (trip_id, from_stop, to_stop) DO NOTHING;
+
+      SELECT id INTO v_seg_id
+      FROM public.route_segments
+      WHERE trip_id = p_trip_id AND from_stop = v_from AND to_stop = v_to;
+
+      IF v_seg_id IS NOT NULL THEN
+        v_valid_ids := array_append(v_valid_ids, v_seg_id);
+      END IF;
     END LOOP;
   END IF;
+
+  RETURN v_valid_ids;
 END;
 $$;
 
@@ -358,3 +348,13 @@ BEGIN
   RETURN v_trip_id;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.create_trip_with_admin(TEXT, TEXT, TEXT, DATE, DATE, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_trip_with_admin(TEXT, TEXT, TEXT, DATE, DATE, TEXT, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.join_trip_by_code(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.join_trip_by_code(TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.sync_trip_stops_and_segments(UUID, UUID[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.sync_trip_stops_and_segments(UUID, UUID[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_demo_trip_for_current_user() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_demo_trip_for_current_user() TO authenticated;
