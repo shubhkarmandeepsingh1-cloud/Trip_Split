@@ -28,12 +28,12 @@ const FEATURES = [
   {
     icon: Users,
     title: "Late Joiners & Early Exits",
-    desc: "Defaults to full-trip eligibility (none set) until upgraded, then unlocks custom joinedAt and leftAt window filtering.",
+    desc: "Defaults to None (full-trip eligibility) until upgraded, then unlocks custom joinedAt and leftAt window filtering.",
   },
   {
     icon: Wallet,
     title: "Deterministic Min Cash Flow",
-    desc: "Integer-cent debt simplification produces the exact minimum number of settlements with zero AI guesswork.",
+    desc: "Defaults to None until trip expenses are added, then computes exact integer-cent settlements with zero AI guesswork.",
   },
   {
     icon: Radio,
@@ -148,13 +148,13 @@ export default function LandingPage() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
                 <span className="font-mono uppercase tracking-wider">Late Joiner Window</span>
-                <Badge variant="secondary">None (Until Upgrade)</Badge>
+                <Badge variant="secondary">None</Badge>
               </div>
               <div className="space-y-2.5 text-xs">
                 <div className="rounded-lg border border-dashed border-border/60 bg-background/50 p-3 text-center">
-                  <div className="font-medium text-foreground">Default: None</div>
+                  <div className="font-medium text-foreground">None</div>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    No join or exit windows are active until upgraded. All members share full-trip expenses by default.
+                    Default value is None until upgraded. All members have full-trip eligibility by default.
                   </p>
                 </div>
               </div>
@@ -165,13 +165,13 @@ export default function LandingPage() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
                 <span className="font-mono uppercase tracking-wider">Min Cash Flow Output</span>
-                <Badge variant="secondary">Default</Badge>
+                <Badge variant="secondary">None</Badge>
               </div>
               <div className="space-y-2.5 text-xs">
                 <div className="rounded-lg border border-dashed border-border/60 bg-background/50 p-3 text-center">
-                  <div className="font-medium text-foreground">Default: No Settlements Yet</div>
+                  <div className="font-medium text-foreground">None</div>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Settlement transfers appear here once expenses are added to a trip.
+                    Default value is None until expenses are added to a trip.
                   </p>
                 </div>
               </div>
