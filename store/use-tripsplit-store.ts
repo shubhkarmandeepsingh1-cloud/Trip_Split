@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type {
+  AiRecommendedPlace,
   Expense,
   MemberRole,
   RouteSegment,
@@ -46,6 +47,16 @@ interface TripSplitUIState {
   toasts: ToastMessage[];
   pushToast: (toast: Omit<ToastMessage, "id">) => void;
   dismissToast: (id: string) => void;
+
+  // Map & AI Assistant transient UI state
+  aiChatOpen: boolean;
+  setAiChatOpen: (open: boolean) => void;
+  aiSuggestedPlaces: AiRecommendedPlace[];
+  setAiSuggestedPlaces: (places: AiRecommendedPlace[]) => void;
+  showAiPinsOnMap: boolean;
+  setShowAiPinsOnMap: (show: boolean) => void;
+  pendingStopFromPlace: AiRecommendedPlace | null;
+  setPendingStopFromPlace: (place: AiRecommendedPlace | null) => void;
 
   // Local Sandbox Store (active only when Supabase env vars are not configured)
   demoUser: UserProfile;
@@ -141,6 +152,17 @@ export const useTripSplitStore = create<TripSplitUIState>()(
         set((state) => ({
           toasts: state.toasts.filter((t) => t.id !== id),
         })),
+
+      aiChatOpen: false,
+      setAiChatOpen: (aiChatOpen) => set({ aiChatOpen }),
+      aiSuggestedPlaces: [],
+      setAiSuggestedPlaces: (aiSuggestedPlaces) =>
+        set({ aiSuggestedPlaces, showAiPinsOnMap: true }),
+      showAiPinsOnMap: true,
+      setShowAiPinsOnMap: (showAiPinsOnMap) => set({ showAiPinsOnMap }),
+      pendingStopFromPlace: null,
+      setPendingStopFromPlace: (pendingStopFromPlace) =>
+        set({ pendingStopFromPlace }),
 
       demoUser: DEMO_CURRENT_USER,
       demoBundles: [],

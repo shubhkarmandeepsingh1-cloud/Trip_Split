@@ -34,8 +34,9 @@ Group travel breaks traditional expense-splitting apps because travelers rarely 
 - **Deterministic Min Cash Flow Settlement**: Minimum transactions, integer-cent precision, and persistent `PENDING` / `COMPLETED` settlement tracking.
 - **End-of-Trip Analytics**: Recharts Pie Chart (categories), Line Chart (daily spending), and Bar Chart (Paid vs Consumed per member).
 - **Extra Features**:
-  - Curated Stop Intelligence (`/api/recommendations`) for Local Attractions, Local Food, and Suggested Activities
-  - Interactive SVG Route Map
+  - **Interactive GPS & Multi-Stop Leaflet Map** powered by MapTiler tiles (proxied server-side, with OpenStreetMap/CARTO fallback), mode-aware **OSRM** road/bike/walk routing, distinct rail/flight corridor overlays, distance & duration estimates, quick stop search/add/reorder/remove, browser GPS "Locate Me", and opt-in Live Location Sharing via Supabase Realtime Presence
+  - **Context-Aware AI Travel Assistant** powered by **Google Gemini (`@google/genai`)** with a floating chatbot drawer, day-wise itinerary generation, local food/attraction/budget Q&A, and one-click **Map Pinning + User-Confirmed Stop Addition**
+  - Curated & AI-enriched Stop Intelligence (`/api/recommendations`) for Local Attractions, Local Food, and Suggested Activities
   - Unified Chronological Trip Timeline
   - Client-side Currency Conversion viewer
   - Pure TypeScript downloadable PDF Settlement Report + Print View
@@ -104,6 +105,25 @@ Visit `http://localhost:3000`.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production | Your Supabase anonymous public key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Optional | Server-only service role key for admin tasks |
 | `NEXT_PUBLIC_APP_URL` | Optional | Canonical URL used for invite links & redirects |
+| `GEMINI_API_KEY` | Recommended | Server-only Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | Optional | Gemini model ID (defaults to `gemini-4-hydrogen`) |
+| `MAPTILER_API_KEY` | Recommended | Server-only MapTiler API key from [MapTiler Cloud](https://cloud.maptiler.com/account/keys/) (falls back to OpenStreetMap/CARTO if omitted) |
+| `OSRM_BASE_URL` | Optional | Custom OSRM driving router base URL (defaults to `https://router.project-osrm.org`) |
+| `OSRM_BIKE_URL` | Optional | Custom OSRM bike router base URL |
+| `OSRM_FOOT_URL` | Optional | Custom OSRM pedestrian router base URL |
+
+### Obtaining & Configuring API Keys
+
+1. **Google Gemini API Key (`GEMINI_API_KEY`)**:
+   - Visit [Google AI Studio](https://aistudio.google.com/apikey) and sign in.
+   - Click **Create API key** and copy the generated key.
+   - Add `GEMINI_API_KEY=your_key_here` to `.env.local` (server-side only; never prefix with `NEXT_PUBLIC_`).
+2. **MapTiler API Key (`MAPTILER_API_KEY`)**:
+   - Visit [MapTiler Cloud](https://cloud.maptiler.com/account/keys/) and create a free account.
+   - Copy your default API key and add `MAPTILER_API_KEY=your_key_here` to `.env.local`.
+   - TripSplit proxies MapTiler tiles and geocoding through `/api/maps/*` so your key stays private on the server.
+3. **OSRM Routing**:
+   - Uses public OSRM endpoints by default (`CAR`, `CAB`, `BUS`, `BIKE`, `WALK`), while `TRAIN` and `FLIGHT` legs display mode-appropriate approximate corridors instead of inaccurate road routes. You can point `OSRM_BASE_URL` to your own self-hosted OSRM instance in `.env.local`.
 
 ---
 
@@ -123,6 +143,8 @@ Visit `http://localhost:3000`.
 tripsplit/
 ├── actions/                  # Next.js Server Actions (Auth, Trip CRUD, Demo Seeder)
 ├── app/                      # Next.js 15 App Router pages & API routes
+│   ├── api/ai/assistant/     # Server-side Gemini AI Travel Assistant endpoint
+│   ├── api/maps/             # MapTiler tile/geocode proxies & OSRM route engine
 │   ├── api/recommendations/  # Stop recommendations endpoint
 │   ├── auth/                 # /auth/login, /auth/signup, /auth/callback
 │   ├── dashboard/            # /dashboard expedition hub

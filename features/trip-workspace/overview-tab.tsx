@@ -11,7 +11,7 @@ import {
   UserPlus,
   Wallet,
 } from "lucide-react";
-import type { MemberBalance, TripBundle } from "@/types/tripsplit";
+import type { MemberBalance, TripBundle, UserProfile } from "@/types/tripsplit";
 import { convertCurrency, formatCurrency } from "@/lib/currency";
 import { formatDateShort, formatDateTime, formatDurationMinutes } from "@/lib/utils";
 import { InteractiveRouteMap } from "@/features/trip-workspace/interactive-route-map";
@@ -31,12 +31,16 @@ export function OverviewTab({
   bundle,
   balances,
   currentUserId,
+  currentUser,
+  isActiveMember,
   displayCurrency,
   onNavigateTab,
 }: {
   bundle: TripBundle;
   balances: MemberBalance[];
   currentUserId?: string;
+  currentUser?: UserProfile | null;
+  isActiveMember?: boolean;
   displayCurrency: string;
   onNavigateTab: (tab: "route" | "members" | "expenses" | "settlement") => void;
 }) {
@@ -198,9 +202,11 @@ export function OverviewTab({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7">
           <InteractiveRouteMap
+            tripId={trip.id}
             stops={stops}
             segments={segments}
-            onSelectStop={() => onNavigateTab("route")}
+            currentUser={currentUser}
+            isActiveMember={Boolean(isActiveMember)}
           />
         </div>
 

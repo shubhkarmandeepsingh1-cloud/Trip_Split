@@ -24,8 +24,12 @@ import type {
   RouteSegment,
   TransportMode,
   TripStop,
+  UserProfile,
 } from "@/types/tripsplit";
 import { useStopRecommendation, useTripMutations } from "@/hooks/use-trips";
+import { resolveCityCoordinates } from "@/lib/recommendations";
+import { useTripSplitStore } from "@/store/use-tripsplit-store";
+import { InteractiveRouteMap } from "@/features/trip-workspace/interactive-route-map";
 import {
   computeStayDurationMinutes,
   formatDateTime,
@@ -67,14 +71,20 @@ export function RouteTab({
   tripId,
   stops,
   segments,
+  currentUser,
   isActiveMember,
 }: {
   tripId: string;
   stops: TripStop[];
   segments: RouteSegment[];
+  currentUser?: UserProfile | null;
   isActiveMember: boolean;
 }) {
   const { saveStops, updateSegmentTransport } = useTripMutations(tripId);
+  const setAiChatOpen = useTripSplitStore((s) => s.setAiChatOpen);
+  const setPendingStopFromPlace = useTripSplitStore(
+    (s) => s.setPendingStopFromPlace
+  );
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStopId, setEditingStopId] = useState<string | null>(null);
@@ -134,6 +144,40 @@ export function RouteTab({
     }
 
     const duration = computeStayDurationMinutes(arrIso, depIso);
+    const trimmedName = name.trim();
+    const existingStop = editingStopId
+      ? orderedStops.find((s) => s.id === editingStopId)
+      : undefined;
+    const nameChanged = existingStop && existingStop.name !== trimmedName;
+
+    let resolvedLat = nameChanged ? null : (existingStop?.latitude ?? null);
+    let resolvedLng = nameChanged ? null : (existingStop?.longitude ?? null);
+
+    if (resolvedLat == null || resolvedLng == null) {
+      const localCoords = resolveCityCoordinates(trimmedName);
+      if (localCoords) {
+        resolvedLat = localCoords[0];
+        resolvedLng = localCoords[1];
+      } else {
+        try {
+          const geoRes = await fetch(
+            `/api/maps/geocode?q=${encodeURIComponent(trimmedName)}`
+          );
+          if (geoRes.ok) {
+            const geoJson = (await geoRes.json()) as {
+              results?: Array<{ latitude: number; longitude: number }>;
+            };
+            if (geoJson.results?.[0]) {
+              resolvedLat = geoJson.results[0].latitude;
+              resolvedLng = geoJson.results[0].longitude;
+            }
+          }
+        } catch {
+          // Proceed cleanly even if geocoding fails offline
+        }
+      }
+    }
+
     let nextStops = [...orderedStops];
 
     if (editingStopId) {
@@ -141,11 +185,13 @@ export function RouteTab({
         s.id === editingStopId
           ? {
               ...s,
-              name: name.trim(),
+              name: trimmedName,
               arrivalDateTime: arrIso,
               departureDateTime: depIso,
               stayDuration: duration,
               notes: notes.trim(),
+              latitude: resolvedLat,
+              longitude: resolvedLng,
             }
           : s
       );
@@ -154,11 +200,13 @@ export function RouteTab({
         id: `temp-${crypto.randomUUID()}`,
         tripId,
         order: insertAtIndex,
-        name: name.trim(),
+        name: trimmedName,
         arrivalDateTime: arrIso,
         departureDateTime: depIso,
         stayDuration: duration,
         notes: notes.trim(),
+        latitude: resolvedLat,
+        longitude: resolvedLng,
         version: 1,
       };
       nextStops.splice(insertAtIndex, 0, newStop);
@@ -166,7 +214,7 @@ export function RouteTab({
 
     const indexed = nextStops.map((s, idx) => ({ ...s, order: idx }));
     await saveStops.mutateAsync({ orderedStops: indexed });
-    setSelectedGuideStop(name.trim());
+    setSelectedGuideStop(trimmedName);
     setDialogOpen(false);
   };
 
@@ -193,8 +241,63 @@ export function RouteTab({
   const getSegmentBetween = (fromId: string, toId: string) =>
     segments.find((seg) => seg.fromStop === fromId && seg.toStop === toId);
 
+  const handleAddRecommendedAttraction = async (attraction: {
+    name: string;
+    description: string;
+    duration: string;
+  }) => {
+    const city = selectedGuideStop ?? "";
+    let lat: number | null = null;
+    let lng: number | null = null;
+    try {
+      const res = await fetch(
+        `/api/maps/geocode?q=${encodeURIComponent(
+          `${attraction.name}, ${city}`
+        )}`
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          results?: Array<{ latitude: number; longitude: number }>;
+        };
+        if (json.results?.[0]) {
+          lat = json.results[0].latitude;
+          lng = json.results[0].longitude;
+        }
+      }
+    } catch {
+      // Fallback to city coords
+    }
+    if (lat == null || lng == null) {
+      const fallback = resolveCityCoordinates(city);
+      if (fallback) {
+        lat = fallback[0];
+        lng = fallback[1];
+      }
+    }
+
+    setPendingStopFromPlace({
+      id: `rec-${Date.now()}`,
+      name: attraction.name,
+      category: "attraction",
+      description: attraction.description,
+      cityOrArea: city,
+      estimatedDuration: attraction.duration,
+      latitude: lat,
+      longitude: lng,
+    });
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div className="space-y-6">
+      <InteractiveRouteMap
+        tripId={tripId}
+        stops={stops}
+        segments={segments}
+        currentUser={currentUser}
+        isActiveMember={isActiveMember}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left: Visual Route & Segment Planner */}
       <div className="lg:col-span-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -395,11 +498,22 @@ export function RouteTab({
                   AI Stop Recommendations
                 </CardTitle>
               </div>
-              {selectedGuideStop && (
-                <Badge variant="default" className="text-[10px]">
-                  {selectedGuideStop}
-                </Badge>
-              )}
+              <div className="flex items-center gap-1.5">
+                {selectedGuideStop && (
+                  <Badge variant="default" className="text-[10px]">
+                    {selectedGuideStop}
+                  </Badge>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 px-2 text-[10px]"
+                  onClick={() => setAiChatOpen(true)}
+                >
+                  Open AI Chat
+                </Button>
+              </div>
             </div>
             {orderedStops.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-2">
@@ -455,6 +569,20 @@ export function RouteTab({
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         {a.description}
                       </p>
+                      {isActiveMember && (
+                        <div className="mt-2 flex justify-end">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="h-6 px-2 text-[10px]"
+                            onClick={() => handleAddRecommendedAttraction(a)}
+                          >
+                            <Plus className="h-3 w-3" />
+                            Add to Route
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -594,6 +722,7 @@ export function RouteTab({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
     </div>
   );
 }

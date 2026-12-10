@@ -155,3 +155,81 @@ export interface StopRecommendation {
   localFood: Array<{ name: string; description: string; estimatedCost: string }>;
   activities: Array<{ name: string; bestTime: string; tip: string }>;
 }
+
+export interface LiveMemberLocation {
+  userId: string;
+  name: string;
+  avatar: string;
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+  updatedAt: string;
+}
+
+export interface RouteLegEstimate {
+  segmentId: string;
+  fromStopId: string;
+  toStopId: string;
+  transportMode: TransportMode;
+  coordinates: Array<[number, number]>;
+  distanceKm: number;
+  durationMinutes: number | null;
+  isApproximate: boolean;
+  provider: "osrm" | "great-circle" | "unavailable";
+  statusNote: string;
+}
+
+export interface AiRecommendedPlace {
+  id: string;
+  name: string;
+  category: "attraction" | "food" | "activity" | "stop";
+  description: string;
+  cityOrArea: string;
+  estimatedDuration: string;
+  recommendedDay?: number;
+  latitude: number | null;
+  longitude: number | null;
+  notes?: string;
+}
+
+export interface AiItineraryDay {
+  day: number;
+  title: string;
+  summary: string;
+  stops: string[];
+}
+
+export interface AiTripContext {
+  tripId: string;
+  tripName: string;
+  origin: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  baseCurrency: string;
+  groupSize: number;
+  stops: Array<{
+    name: string;
+    arrivalDateTime: string;
+    departureDateTime: string;
+    stayDuration: number;
+    notes: string;
+    transportToNext?: TransportMode;
+  }>;
+  preferences?: {
+    pace?: "relaxed" | "balanced" | "packed";
+    budgetTier?: "budget" | "moderate" | "luxury";
+    interests?: string[];
+  };
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  places?: AiRecommendedPlace[];
+  itinerary?: AiItineraryDay[];
+  createdAt: string;
+  isFallback?: boolean;
+  error?: string;
+}

@@ -49,6 +49,8 @@ import { MembersTab } from "@/features/trip-workspace/members-tab";
 import { ExpensesTab } from "@/features/trip-workspace/expenses-tab";
 import { AnalyticsTab } from "@/features/trip-workspace/analytics-tab";
 import { SettlementTab } from "@/features/trip-workspace/settlement-tab";
+import { AiTravelAssistant } from "@/features/trip-workspace/ai-travel-assistant";
+import { ConfirmAiStopDialog } from "@/features/trip-workspace/confirm-ai-stop-dialog";
 
 export default function TripWorkspacePage({
   params,
@@ -339,6 +341,8 @@ export default function TripWorkspacePage({
                   bundle={bundle}
                   balances={balances}
                   currentUserId={activeUserId}
+                  currentUser={currentUser}
+                  isActiveMember={isActiveMember || isAdmin}
                   displayCurrency={displayCurrency}
                   onNavigateTab={(tab) => setActiveTab(tab)}
                 />
@@ -349,6 +353,7 @@ export default function TripWorkspacePage({
                   tripId={bundle.trip.id}
                   stops={bundle.stops}
                   segments={bundle.segments}
+                  currentUser={currentUser}
                   isActiveMember={isActiveMember || isAdmin}
                 />
               </TabsContent>
@@ -400,6 +405,16 @@ export default function TripWorkspacePage({
               open={editOpen}
               onOpenChange={setEditOpen}
               existingTrip={bundle.trip}
+            />
+
+            <ConfirmAiStopDialog
+              tripId={bundle.trip.id}
+              stops={bundle.stops}
+            />
+
+            <AiTravelAssistant
+              bundle={bundle}
+              isActiveMember={isActiveMember || isAdmin}
             />
           </>
         )}
