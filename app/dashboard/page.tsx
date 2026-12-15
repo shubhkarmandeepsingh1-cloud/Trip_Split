@@ -31,6 +31,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreateOrEditTripDialog } from "@/features/dashboard/create-trip-dialog";
 import { JoinTripDialog } from "@/features/dashboard/join-trip-dialog";
 import { TripCard } from "@/features/dashboard/trip-card";
+import { AiTravelAssistant } from "@/features/trip-workspace/ai-travel-assistant";
+import { useTripSplitStore } from "@/store/use-tripsplit-store";
 
 function DashboardContent() {
   const router = useRouter();
@@ -40,6 +42,7 @@ function DashboardContent() {
   const { data: currentUser } = useCurrentUser();
   const { data: bundles = [], isLoading, isError, error, refetch } = useTripsList();
   const { updateTrip, deleteTrip, seedDemoTrip } = useTripMutations();
+  const setAiChatOpen = useTripSplitStore((s) => s.setAiChatOpen);
 
   const [filter, setFilter] = useState<
     "all" | "active" | "draft" | "completed" | "archived"
@@ -128,6 +131,14 @@ function DashboardContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAiChatOpen(true)}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              AI Travel Guide
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -327,6 +338,16 @@ function DashboardContent() {
         onOpenChange={setJoinOpen}
         initialCode={joinParam}
         onJoined={(id) => router.push(`/trip/${id}`)}
+      />
+
+      <AiTravelAssistant
+        bundle={bundles[0] ?? null}
+        isActiveMember={false}
+        onNavigateToMap={
+          bundles[0]
+            ? () => router.push(`/trip/${bundles[0].trip.id}`)
+            : undefined
+        }
       />
     </div>
   );

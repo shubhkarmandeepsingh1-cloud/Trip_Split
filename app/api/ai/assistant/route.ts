@@ -81,10 +81,13 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to reach Gemini AI service";
+    console.error("[AI Assistant Error]", message);
+
+    const lower = message.toLowerCase();
     const isRateLimited =
       message.includes("429") ||
-      message.toLowerCase().includes("quota") ||
-      message.toLowerCase().includes("rate limit");
+      lower.includes("quota") ||
+      lower.includes("rate limit");
 
     if (isRateLimited) {
       return NextResponse.json(
@@ -93,6 +96,21 @@ export async function POST(request: NextRequest) {
             "Gemini API rate limit or quota reached. Please wait a moment and try again.",
         },
         { status: 429 }
+      );
+    }
+
+    if (
+      message.includes("401") ||
+      message.includes("403") ||
+      lower.includes("api key") ||
+      lower.includes("permission")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Gemini API authentication failed. Please verify GEMINI_API_KEY in your environment variables.",
+        },
+        { status: 502 }
       );
     }
 

@@ -22,8 +22,8 @@ import { Card, CardContent } from "@/components/ui/card";
 const FEATURES = [
   {
     icon: MapPin,
-    title: "Multi-Stop Route Planner",
-    desc: "Insert, reorder, and annotate stops while auto-generating route segments with Car, Cab, Train, Flight, Bus, Bike, or Walk modes.",
+    title: "GPS Maps & Multi-Stop Routes",
+    desc: "Interactive Leaflet & OSRM road/bike/walk routing, mode-aware train & flight corridors, live GPS sharing, and stop reordering.",
   },
   {
     icon: Users,
@@ -47,8 +47,8 @@ const FEATURES = [
   },
   {
     icon: Sparkles,
-    title: "Curated Stop Intelligence",
-    desc: "Instant attractions, local food picks, interactive route map, currency conversion, and downloadable PDF settlement reports.",
+    title: "Gemini AI Travel Assistant",
+    desc: "Context-aware day-wise itineraries, local food & attraction picks, map pinning, currency conversion, and PDF settlement reports.",
   },
 ];
 

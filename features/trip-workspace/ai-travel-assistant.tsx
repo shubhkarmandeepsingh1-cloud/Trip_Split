@@ -75,9 +75,11 @@ function FormattedAssistantText({ text }: { text: string }) {
 export function AiTravelAssistant({
   bundle,
   isActiveMember,
+  onNavigateToMap,
 }: {
-  bundle: TripBundle;
+  bundle?: TripBundle | null;
   isActiveMember: boolean;
+  onNavigateToMap?: () => void;
 }) {
   const aiChatOpen = useTripSplitStore((s) => s.aiChatOpen);
   const setAiChatOpen = useTripSplitStore((s) => s.setAiChatOpen);
@@ -116,13 +118,41 @@ export function AiTravelAssistant({
   }, [messages, isSending, aiChatOpen]);
 
   // Reset conversation thread when switching trips
+  const activeTripId = bundle?.trip.id ?? "dashboard-general";
   useEffect(() => {
     setMessages([]);
     setPreviousInteractionId(undefined);
-  }, [bundle.trip.id]);
+  }, [activeTripId]);
 
   // Build strict non-PII trip context (never sends member names, emails, or expense records)
   const tripContext: AiTripContext = useMemo(() => {
+    if (!bundle) {
+      const today = new Date().toISOString().slice(0, 10);
+      const end = new Date(Date.now() + 3 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      return {
+        tripId: "dashboard-explorer",
+        tripName: "Group Expedition Explorer",
+        origin: "New Delhi",
+        destination: "Jaipur",
+        startDate: today,
+        endDate: end,
+        baseCurrency: "INR",
+        groupSize: 4,
+        stops: [],
+        preferences: {
+          pace,
+          budgetTier,
+          interests: interestsText
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean)
+            .slice(0, 6),
+        },
+      };
+    }
+
     const orderedStops = [...bundle.stops].sort((a, b) => a.order - b.order);
     const activeCount = bundle.members.filter((m) => m.isActive).length;
 
@@ -165,13 +195,13 @@ export function AiTravelAssistant({
 
   const quickPrompts = useMemo(
     () => [
-      `Generate a day-wise itinerary for ${bundle.trip.name}`,
-      `Best attractions & local food in ${bundle.trip.destination}`,
-      `Interesting stops between ${bundle.trip.origin} and ${bundle.trip.destination}`,
-      `What should our estimated trip budget include in ${bundle.trip.baseCurrency}?`,
+      `Generate a day-wise itinerary for ${tripContext.tripName}`,
+      `Best attractions & local food in ${tripContext.destination}`,
+      `Interesting stops between ${tripContext.origin} and ${tripContext.destination}`,
+      `What should our estimated trip budget include in ${tripContext.baseCurrency}?`,
       `Group-friendly activities for ${tripContext.groupSize} travelers`,
     ],
-    [bundle.trip, tripContext.groupSize]
+    [tripContext]
   );
 
   const sendPrompt = async (promptText: string) => {
@@ -260,6 +290,9 @@ export function AiTravelAssistant({
     }
     setAiSuggestedPlaces(mappable);
     setActiveTab("overview");
+    if (onNavigateToMap) {
+      onNavigateToMap();
+    }
     pushToast({
       title: `Pinned ${mappable.length} AI suggestion(s) on the map`,
       description: "Click any purple star pin on the map to inspect or add it.",
@@ -317,9 +350,9 @@ export function AiTravelAssistant({
                       </Badge>
                     </div>
                     <p className="text-[10px] text-muted-foreground truncate">
-                      {bundle.trip.origin} → {bundle.trip.destination} ·{" "}
-                      {tripContext.groupSize} travelers · {bundle.stops.length}{" "}
-                      stops
+                      {tripContext.origin} → {tripContext.destination} ·{" "}
+                      {tripContext.groupSize} travelers ·{" "}
+                      {tripContext.stops.length} stops
                     </p>
                   </div>
                 </div>
@@ -440,10 +473,10 @@ export function AiTravelAssistant({
                         Context-Aware Trip Planning
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        I know your route ({bundle.trip.origin} →{" "}
-                        {bundle.trip.destination}), {bundle.stops.length} stops,
-                        dates, and group size ({tripContext.groupSize}). Private
-                        expenses & personal emails stay private.
+                        I know your route ({tripContext.origin} →{" "}
+                        {tripContext.destination}), {tripContext.stops.length}{" "}
+                        stops, dates, and group size ({tripContext.groupSize}).
+                        Private expenses & personal emails stay private.
                       </p>
                     </div>
 
